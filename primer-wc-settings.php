@@ -76,7 +76,7 @@ final class Primer_Better_WooCommerce_Endpoints_Settings
     {
         "label": "نام فروشگاه",
         "group": "store",
-        "width": 5,
+        "width": 4,
         "type": "text",
         "values": [],
         "key": "app_name",
@@ -85,10 +85,19 @@ final class Primer_Better_WooCommerce_Endpoints_Settings
     {
         "label": "آدرس",
         "group": "store",
-        "width": 7,
+        "width": 4,
         "type": "text",
         "values": [],
         "key": "app_address",
+        "default_value": null
+    },
+    {
+        "label": "شماره تلفن",
+        "group": "store",
+        "width": 4,
+        "type": "text",
+        "values": [],
+        "key": "app_phone_number",
         "default_value": null
     },
     {
@@ -186,6 +195,33 @@ final class Primer_Better_WooCommerce_Endpoints_Settings
         "default_value": ""
     },
     {
+        "label": "فرمت آدرس پروژه‌ها",
+        "group": "sitemap",
+        "width": 12,
+        "type": "text",
+        "values": [],
+        "key": "sitemap_project_url_format",
+        "default_value": ""
+    },
+    {
+        "label": "فرمت آدرس برندها",
+        "group": "sitemap",
+        "width": 12,
+        "type": "text",
+        "values": [],
+        "key": "sitemap_product_brand_url_format",
+        "default_value": ""
+    },
+    {
+        "label": "فرمت آدرس استفاده محصول",
+        "group": "sitemap",
+        "width": 12,
+        "type": "text",
+        "values": [],
+        "key": "sitemap_product_usage_url_format",
+        "default_value": ""
+    },
+    {
         "label": "فعال‌سازی سایت‌مپ دسته‌بندی محصولات",
         "group": "sitemap",
         "width": 6,
@@ -230,23 +266,14 @@ final class Primer_Better_WooCommerce_Endpoints_Settings
         "key": "sitemap_enable_product_usage",
         "default_value": true
     },
-    {
-        "label": "فرمت آدرس برندها",
+        {
+        "label": "فعال‌سازی سایت‌مپ پروژه‌ها",
         "group": "sitemap",
-        "width": 12,
-        "type": "text",
+        "width": 6,
+        "type": "checkbox",
         "values": [],
-        "key": "sitemap_product_brand_url_format",
-        "default_value": ""
-    },
-    {
-        "label": "فرمت آدرس استفاده محصول",
-        "group": "sitemap",
-        "width": 12,
-        "type": "text",
-        "values": [],
-        "key": "sitemap_product_usage_url_format",
-        "default_value": ""
+        "key": "sitemap_enable_projects",
+        "default_value": false
     },
     {
         "label": "رنگ اصلی",
@@ -608,6 +635,7 @@ JSON;
             'Posts' => home_url('/sitemap/posts.xml'),
             'Product brands' => home_url('/sitemap/product-brands.xml'),
             'Product usage' => home_url('/sitemap/product-usage.xml'),
+            'Projects' => home_url('/sitemap/projects.xml'),
         ];
         $sitemap_config = get_option('primer_better_woocommerce_endpoints_global_config', []);
         $sitemap_config = is_array($sitemap_config) ? $sitemap_config : [];
@@ -635,6 +663,7 @@ JSON;
                                 'sitemap_post_url_format' => ['label' => 'Post format', 'example' => '/blog/{slug}'],
                                 'sitemap_product_brand_url_format' => ['label' => 'Product brand format', 'example' => '/brand/{slug}'],
                                 'sitemap_product_usage_url_format' => ['label' => 'Product usage format', 'example' => '/usage/{slug}'],
+                                'sitemap_project_url_format' => ['label' => 'Project format', 'example' => '/project/{slug}'],
                             ] as $format_key => $format): ?>
                                 <p>
                                     <label for="pbe-setting-<?php echo esc_attr($format_key); ?>"><strong><?php echo esc_html($format['label']); ?></strong></label><br>
@@ -665,6 +694,7 @@ JSON;
                                 'sitemap_enable_posts' => 'Posts',
                                 'sitemap_enable_product_brands' => 'Product brands',
                                 'sitemap_enable_product_usage' => 'Product usage',
+                                'sitemap_enable_projects' => 'Projects',
                             ] as $enable_key => $label): ?>
                                 <p>
                                     <?php self::render_field(['field' => [

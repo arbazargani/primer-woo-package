@@ -15,6 +15,7 @@ final class Primer_Cache_Settings
     private const TAGS = [
         'menu',
         'products',
+        'projects',
         'productBySlug',
         'productsAttributes',
         'home',

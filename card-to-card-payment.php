@@ -66,8 +66,8 @@ if (!class_exists('PWC_Card_To_Card_Module')) {
         {
             add_submenu_page(
                 'primer-wc-api',
-                'کارت به کارت',
-                'کارت به کارت',
+                'Card to Card',
+                'Card to Card',
                 'manage_woocommerce',
                 'pwc-card-to-card',
                 [self::class, 'render_settings_page']
@@ -214,19 +214,19 @@ if (!class_exists('PWC_Card_To_Card_Module')) {
                     'label' => 'Payment method',
                     'method' => 'GET',
                     'path' => $base . '/payment-method',
-                    'description' => 'تنظیمات و وضعیت درگاه کارت به کارت',
+                    'description' => 'Configration and status for Card-to-Card paymant gateway.',
                 ],
                 [
                     'label' => 'Order receipt',
                     'method' => 'GET',
                     'path' => $base . '/orders/{order_id}/receipt',
-                    'description' => 'دریافت رسید سفارش',
+                    'description' => 'Get orders receipt.',
                 ],
                 [
                     'label' => 'Submit receipt',
                     'method' => 'POST',
                     'path' => $base . '/orders/{order_id}/receipt',
-                    'description' => 'ثبت یا جایگزینی رسید متنی یا تصویری',
+                    'description' => 'Submit or update orders [text/image] receipt.',
                 ],
             ];
             ?>
