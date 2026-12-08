@@ -16,6 +16,7 @@ require_once __DIR__ . '/primer-wc-settings.php';
 require_once __DIR__ . '/primer-cache-settings.php';
 require_once __DIR__ . '/card-to-card-payment.php';
 require_once __DIR__ . '/product-usage-taxonomy.php';
+require_once __DIR__ . '/zarinpal-payment.php';
 
 final class Primer_Better_WooCommerce_Endpoints
 {

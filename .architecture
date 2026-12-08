@@ -7,7 +7,8 @@
 1. A public REST API for global configuration, WooCommerce attributes, product attributes, variations, and product SEO/schema data.
 2. A configurable admin settings/API area.
 3. A card-to-card payment gateway with receipt upload, REST endpoints, Blocks integration, and admin review actions.
-4. Independent hierarchical `product_usage` and `product_gender` taxonomies for WooCommerce products, with Persian admin labels and per-term thumbnail images.
+4. A Zarinpal payment gateway with WooCommerce settings, REST configuration/callback endpoints, and v4 payment verification.
+5. Independent hierarchical `product_usage` and `product_gender` taxonomies for WooCommerce products, with Persian admin labels and per-term thumbnail images.
 
 The plugin is located at:
 
@@ -32,6 +33,7 @@ require_once __DIR__ . '/primer-wc-settings.php';
 require_once __DIR__ . '/primer-cache-settings.php';
 require_once __DIR__ . '/card-to-card-payment.php';
 require_once __DIR__ . '/product-usage-taxonomy.php';
+require_once __DIR__ . '/zarinpal-payment.php';
 ```
 
 The main file must remain a thin bootstrap/integration point. New independent features should normally be implemented in their own file and loaded with one `require_once` statement.
@@ -226,6 +228,40 @@ primer-card-to-card/v1
 
 The module uses its own prefixed options, metadata, hooks, class names, and REST namespace to reduce conflicts.
 
+### `zarinpal-payment.php`
+
+Independent Zarinpal WooCommerce gateway and REST callback module.
+
+Main classes:
+
+```text
+PWC_Zarinpal_Module
+PWC_Zarinpal_Gateway
+```
+
+Responsibilities:
+
+- Registers the `pwc_zarinpal` WooCommerce payment gateway with the Persian method title `زرین پال پرایمر`.
+- Exposes standard gateway settings for enablement, customer-facing title and description, API base URL, merchant ID, callback URL, and optional frontend result URL.
+- Initiates Zarinpal v4 payment requests using the WordPress HTTP API, with `IRR` or `IRT` matching the store currency.
+- Stores payment authority and the exact integer request amount on the WooCommerce order.
+- Exposes a public payment-method configuration endpoint and a public verification callback that returns JSON or, when configured, responds with `text/html` containing an auto-submitting form that POSTs the result payload to the frontend URL.
+- Resolves callback orders by order ID and verifies that the authority matches, with an HPOS-compatible metadata lookup fallback.
+- Verifies successful payments with Zarinpal and stores the reference, masked card data, fee data, and verification code on order metadata.
+- Marks cancelled, unsuccessful, and rejected payments on the order without attempting verification for non-`OK` gateway returns.
+
+REST namespace and routes:
+
+```text
+primer-zarinpal/v1
+GET /payment-method
+GET /callback
+```
+
+Both routes are public because the callback is initiated by the payment gateway. The callback returns structured JSON for not-found, failed, and verified outcomes unless a valid frontend result URL is configured, in which case it responds with HTML (`text/html; charset=UTF-8`) containing an auto-submitting form that POSTs the result payload in the `zarinpal_result` form field. The redirect payload excludes `order_key`; if no valid frontend URL is configured, callback outcomes remain JSON.
+
+Gateway settings use WooCommerce's `woocommerce_pwc_zarinpal_settings` option. Payment metadata uses the `_pwc_zarinpal_` prefix, including authority, amount, reference ID, card data, fees, and verification code.
+
 ### `product-usage-taxonomy.php`
 
 Independent Product Usage and Product Gender taxonomy feature.
@@ -297,7 +333,8 @@ WooCommerce
 └── جنسیت
 
 WooCommerce payment settings / plugin submenu
-└── کارت به کارت
+├── کارت به کارت
+└── زرین پال پرایمر
 ```
 
 The `پاک‌سازی کش` admin-bar action is shown to logged-in users except users with the `subscriber` or `customer` role. Its admin-post handler applies the same role restriction. Administrators with `manage_options` are redirected to the detailed results-only cache report; other eligible users, including WooCommerce Shop Managers, are redirected to the dashboard with a Persian success or failure notice. The cache settings page itself remains restricted to `manage_options`.
@@ -319,6 +356,8 @@ The plugin uses existing WordPress/WooCommerce storage APIs and does not create 
 | Global plugin settings | WordPress option `primer_better_woocommerce_endpoints_global_config` |
 | Card-to-card gateway settings | WooCommerce gateway settings plus feature options |
 | Card-to-card receipt data | WooCommerce order metadata prefixed `_pwc_card_receipt_` |
+| Zarinpal gateway settings | WooCommerce option `woocommerce_pwc_zarinpal_settings` |
+| Zarinpal payment transaction data | WooCommerce order metadata prefixed `_pwc_zarinpal_` |
 | Product Usage terms | WordPress taxonomy `product_usage` and standard terms tables |
 | Product Gender terms | WordPress taxonomy `product_gender` and standard terms tables |
 | Product Usage/Gender thumbnails | Standard term meta key `thumbnail_id`, containing an attachment ID |
