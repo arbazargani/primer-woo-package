@@ -1,8 +1,8 @@
 <?php
 /**
  * Plugin Name: Primer Woo Package
- * Description: Optimized REST API endpoints for WooCommerce attributes, terms, swatches and variable-product combinations.
- * Version: 4.0.0
+ * Description: WooCommerce REST API, customer authentication, product data, taxonomies, cache tools and payment gateways.
+ * Version: 5.0.0
  * Author: Alireza Bazargani
  * Requires at least: 6.4
  * Requires PHP: 8.1
@@ -14,9 +14,11 @@ if (!defined('ABSPATH')) exit;
 
 require_once __DIR__ . '/primer-wc-settings.php';
 require_once __DIR__ . '/primer-cache-settings.php';
-require_once __DIR__ . '/card-to-card-payment.php';
-require_once __DIR__ . '/product-usage-taxonomy.php';
-require_once __DIR__ . '/zarinpal-payment.php';
+require_once __DIR__ . '/primer-card-to-card-payment.php';
+require_once __DIR__ . '/primer-product-usage-taxonomy.php';
+require_once __DIR__ . '/primer-zarinpal-payment.php';
+require_once __DIR__ . '/primer-wc-helpers.php';
+require_once __DIR__ . '/primer-wc-login.php';
 
 final class Primer_Better_WooCommerce_Endpoints
 {

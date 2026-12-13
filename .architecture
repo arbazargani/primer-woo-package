@@ -5,10 +5,11 @@
 `Primer Woo Package` is a WordPress plugin for WooCommerce. It currently provides:
 
 1. A public REST API for global configuration, WooCommerce attributes, product attributes, variations, and product SEO/schema data.
-2. A configurable admin settings/API area.
-3. A card-to-card payment gateway with receipt upload, REST endpoints, Blocks integration, and admin review actions.
-4. A Zarinpal payment gateway with WooCommerce settings, REST configuration/callback endpoints, and v4 payment verification.
-5. Independent hierarchical `product_usage` and `product_gender` taxonomies for WooCommerce products, with Persian admin labels and per-term thumbnail images.
+2. Public customer registration and login endpoints with opaque Bearer-token authentication.
+3. A configurable admin settings/API area.
+4. A card-to-card payment gateway with receipt upload, REST endpoints, Blocks integration, and admin review actions.
+5. A Zarinpal payment gateway with WooCommerce settings, REST configuration/callback endpoints, and v4 payment verification.
+6. Independent hierarchical `product_usage` and `product_gender` taxonomies for WooCommerce products, with Persian admin labels and per-term thumbnail images.
 
 The plugin is located at:
 
@@ -31,9 +32,11 @@ Current load order:
 ```php
 require_once __DIR__ . '/primer-wc-settings.php';
 require_once __DIR__ . '/primer-cache-settings.php';
-require_once __DIR__ . '/card-to-card-payment.php';
-require_once __DIR__ . '/product-usage-taxonomy.php';
-require_once __DIR__ . '/zarinpal-payment.php';
+require_once __DIR__ . '/primer-card-to-card-payment.php';
+require_once __DIR__ . '/primer-product-usage-taxonomy.php';
+require_once __DIR__ . '/primer-zarinpal-payment.php';
+require_once __DIR__ . '/primer-wc-helpers.php';
+require_once __DIR__ . '/primer-wc-login.php';
 ```
 
 The main file must remain a thin bootstrap/integration point. New independent features should normally be implemented in their own file and loaded with one `require_once` statement.
@@ -60,10 +63,12 @@ Main REST namespace:
 primer-better-woocommerce/v1
 ```
 
-Routes currently registered by the main class:
+Routes currently available in the main REST namespace:
 
 | Method | Route | Purpose | Permission |
 |---|---|---|---|
+| POST | `/register` | Creates a customer account and returns Bearer credentials. | Public (`__return_true`) |
+| POST | `/login` | Authenticates by mobile and password and returns Bearer credentials. | Public (`__return_true`) |
 | GET | `/global-config` | Returns public settings field definitions and saved public configuration. | Public (`__return_true`) |
 | GET | `/attributes` | Returns global WooCommerce attributes, their taxonomies, terms, and detected swatch data. | Public (`__return_true`) |
 | GET | `/usages` | Returns all Product Usage terms, including descriptions, hierarchy, usage counts, and thumbnail data. | Public (`__return_true`) |
@@ -112,9 +117,11 @@ Settings page: primer-wc-settings
 API page: primer-wc-api-endpoints
 ```
 
-The API endpoints page displays the routes from the settings class's `API_ROUTES` constant. The current table includes:
+The API endpoints page displays documented routes from the settings class's `API_ROUTES` constant. The current table includes:
 
 ```text
+POST register
+POST login
 GET global-config
 GET attributes
 GET usages
@@ -122,13 +129,13 @@ GET products/{product_id}/attributes
 GET products/{product_id}
 ```
 
-The displayed paths are relative to the `primer-better-woocommerce/v1` namespace, so the Product Usage row represents:
+The displayed paths are relative to the `primer-better-woocommerce/v1` namespace. Authentication routes are registered by `Primer_WC_Login`; the other listed routes are registered by the main endpoints class. The Product Usage row represents:
 
 ```text
 GET /wp-json/primer-better-woocommerce/v1/usages
 ```
 
-The settings class boots with `admin_menu`, `admin_init`, and `admin_enqueue_scripts` hooks. Its `API_ROUTES` registry is documentation-only; it does not register REST routes itself. Actual route registration remains in `Primer_Better_WooCommerce_Endpoints::register_routes()`.
+The settings class boots with `admin_menu`, `admin_init`, and `admin_enqueue_scripts` hooks. Its `API_ROUTES` registry is documentation-only; it does not register REST routes itself. Product and configuration routes are registered in `Primer_Better_WooCommerce_Endpoints::register_routes()`; authentication routes are registered by `Primer_WC_Login`.
 
 ### `primer-cache-settings.php`
 
@@ -189,7 +196,7 @@ taxonomy
 
 The cache module uses capability checks and WordPress nonces for both manual revalidation and the admin-bar clean-cache action. The configured secret is never displayed in result URLs; it is replaced with a masked value in the admin response view.
 
-### `card-to-card-payment.php`
+### `primer-card-to-card-payment.php`
 
 Independent card-to-card payment feature.
 
@@ -228,7 +235,7 @@ primer-card-to-card/v1
 
 The module uses its own prefixed options, metadata, hooks, class names, and REST namespace to reduce conflicts.
 
-### `zarinpal-payment.php`
+### `primer-zarinpal-payment.php`
 
 Independent Zarinpal WooCommerce gateway and REST callback module.
 
@@ -262,7 +269,7 @@ Both routes are public because the callback is initiated by the payment gateway.
 
 Gateway settings use WooCommerce's `woocommerce_pwc_zarinpal_settings` option. Payment metadata uses the `_pwc_zarinpal_` prefix, including authority, amount, reference ID, card data, fees, and verification code.
 
-### `product-usage-taxonomy.php`
+### `primer-product-usage-taxonomy.php`
 
 Independent Product Usage and Product Gender taxonomy feature.
 
@@ -287,7 +294,7 @@ Product Gender REST base: product-gender
 
 Responsibilities:
 
-- Registers hierarchical `product_usage` and `product_gender` taxonomies on the WooCommerce `product` post type during `init`.
+- Registers hierarchical `product_usage` and `product_gender` taxonomies on the WooCommerce `product` post type during `init`, with public Product Gender term archives.
 - Provides Persian taxonomy labels and admin messages, including `جنسیت` for Product Gender.
 - Enables native WordPress taxonomy UI for creating, editing, deleting, and assigning terms.
 - Adds dedicated `استفاده محصول` and `جنسیت` submenus under WooCommerce.
@@ -301,6 +308,7 @@ Responsibilities:
 - Removes the `استفاده‌های محصول` and `جنسیت‌ها` taxonomy columns from the WordPress/WooCommerce product list table at a late filter priority, while leaving both taxonomies available in the product editor.
 - Adds `product_usage` and `product_gender` as supported collection parameters to WooCommerce's official product REST API.
 - Applies taxonomy queries to official WooCommerce product collection requests using either taxonomy's slug, term ID, or comma-separated list of either.
+- Registers a Product Gender filter widget for shop and product taxonomy archives; selected terms are applied to the WooCommerce product query and can be combined.
 
 Product Usage capabilities:
 
@@ -347,6 +355,23 @@ The official WooCommerce product collection endpoint can be filtered by Product 
 /wp-json/wc/v3/products?product_usage=running
 ```
 
+## Customer authentication
+
+### `primer-wc-login.php`
+
+Public customer authentication module, loaded by the main bootstrap.
+
+Responsibilities:
+
+- Registers public `POST /register` and `POST /login` routes in `primer-better-woocommerce/v1`.
+- Validates required Persian names and family names (minimum three characters), Iranian mobile numbers (`09xxxxxxxxx`), passwords, registration password confirmation, and optional login `remember_me` boolean.
+- Creates new WordPress users with the `customer` role and stores their mobile as WooCommerce `billing_phone`.
+- Returns the same response envelope (`success`, Persian `message`, `errors`, and `credentials`) for registration and login; validation/credential errors use HTTP `422`.
+- Issues an opaque Bearer token after registration or login. Only an HMAC hash is stored in user metadata; tokens expire after one day or 30 days with `remember_me: true`.
+- Authenticates issued tokens through WordPress's `determine_current_user` filter, allowing them on protected REST endpoints.
+
+See `docs/auth.md` for request and response details. The token is a bearer credential and should be stored securely by clients.
+
 ## Data storage
 
 The plugin uses existing WordPress/WooCommerce storage APIs and does not create custom database tables.
@@ -356,6 +381,7 @@ The plugin uses existing WordPress/WooCommerce storage APIs and does not create 
 | Global plugin settings | WordPress option `primer_better_woocommerce_endpoints_global_config` |
 | Card-to-card gateway settings | WooCommerce gateway settings plus feature options |
 | Card-to-card receipt data | WooCommerce order metadata prefixed `_pwc_card_receipt_` |
+| Customer auth token hashes and expirations | Per-user metadata prefixed `_primer_wc_auth_token_` (raw tokens are never stored) |
 | Zarinpal gateway settings | WooCommerce option `woocommerce_pwc_zarinpal_settings` |
 | Zarinpal payment transaction data | WooCommerce order metadata prefixed `_pwc_zarinpal_` |
 | Product Usage terms | WordPress taxonomy `product_usage` and standard terms tables |
@@ -369,6 +395,8 @@ The plugin uses existing WordPress/WooCommerce storage APIs and does not create 
 Important lifecycle points:
 
 - Feature files are loaded immediately by the main plugin file.
+- Customer auth and payment REST routes are registered on `rest_api_init`.
+- Bearer-token authentication is integrated through `determine_current_user`.
 - Taxonomies are registered on `init`.
 - REST routes are registered on `rest_api_init`.
 - Admin menus are registered on `admin_menu`.
@@ -427,6 +455,7 @@ WooCommerce is required for the intended product and payment functionality. Some
 - Some older/existing UI strings use the `woocommerce` text domain or plain strings; do not refactor these unrelated areas without an explicit request.
 - Existing files contain compact formatting in places. Match the surrounding file style when making targeted edits.
 - Do not rename existing classes, routes, options, metadata keys, or menu slugs.
+- Feature PHP files use the `primer-{functionality}.php` filename format; `primer-wc-endpoints.php` remains the plugin entry point.
 - Do not add frontend rendering or theme assumptions unless explicitly requested.
 - Avoid broad refactors. Preserve unrelated user changes.
 

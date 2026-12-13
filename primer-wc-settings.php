@@ -13,6 +13,18 @@ final class Primer_Better_WooCommerce_Endpoints_Settings
 
     private const API_ROUTES = [
         [
+            'label' => 'Customer registration',
+            'method' => 'POST',
+            'path' => 'register',
+            'description' => 'Creates a customer account using name, family, mobile, password and password confirmation.',
+        ],
+        [
+            'label' => 'Customer login',
+            'method' => 'POST',
+            'path' => 'login',
+            'description' => 'Authenticates a customer by mobile and password and returns a Bearer token.',
+        ],
+        [
             'label' => 'Global configuration',
             'method' => 'GET',
             'path' => 'global-config',
@@ -41,6 +53,20 @@ final class Primer_Better_WooCommerce_Endpoints_Settings
             'method' => 'GET',
             'path' => 'products/{product_id}',
             'description' => 'Returns product data, attributes, combinations and SEO data.',
+        ],
+        [
+            'label' => 'Zarinpal payment method',
+            'method' => 'GET',
+            'namespace' => 'primer-zarinpal/v1',
+            'path' => 'payment-method',
+            'description' => 'Returns the Zarinpal payment method configuration and status.',
+        ],
+        [
+            'label' => 'Zarinpal payment callback',
+            'method' => 'GET',
+            'namespace' => 'primer-zarinpal/v1',
+            'path' => 'callback',
+            'description' => 'Receives and verifies the payment gateway callback.',
         ],
     ];
 
@@ -499,11 +525,12 @@ JSON;
             <style>
                 .pbe-settings-group {
                     max-width: 1100px;
-                    margin: 0 0 24px;
-                    padding: 0 20px 12px;
+                    margin: 0 0 20px;
+                    padding: 0 20px 20px;
                     border: 1px solid #c3c4c7;
-                    border-radius: 4px;
+                    border-radius: 6px;
                     background: #fff;
+                    box-shadow: 0 1px 2px rgb(0 0 0 / 4%);
                 }
                 .pbe-settings-group--info {
                     border-color: #2271b1;
@@ -515,10 +542,11 @@ JSON;
                     border-color: #d63638;
                 }
                 .pbe-settings-group__title {
-                    margin: 0 -20px 0;
+                    margin: 0 -20px;
                     padding: 14px 20px;
                     border-bottom: 1px solid #c3c4c7;
                     font-size: 16px;
+                    line-height: 1.4;
                 }
                 .pbe-settings-group--info .pbe-settings-group__title {
                     border-bottom-color: #2271b1;
@@ -532,8 +560,8 @@ JSON;
                 .pbe-settings-fields {
                     display: grid;
                     grid-template-columns: repeat(12, minmax(0, 1fr));
-                    gap: 20px 24px;
-                    padding-top: 16px;
+                    gap: 22px 24px;
+                    padding-top: 20px;
                 }
                 .pbe-setting-item {
                     min-width: 0;
@@ -543,14 +571,30 @@ JSON;
                     margin-bottom: 8px;
                     font-weight: 600;
                 }
-                .pbe-setting-item .large-text {
+                .pbe-setting-item .large-text,
+                .pbe-setting-item input.regular-text,
+                .pbe-setting-item textarea {
                     width: 100%;
                     max-width: 100%;
+                    box-sizing: border-box;
                 }
                 .pbe-setting-item select {
                     max-width: 100%;
                 }
+                .pbe-settings-group + .submit {
+                    margin-top: 0;
+                }
                 @media screen and (max-width: 782px) {
+                    .pbe-settings-group {
+                        padding-right: 16px;
+                        padding-left: 16px;
+                    }
+                    .pbe-settings-group__title {
+                        margin-right: -16px;
+                        margin-left: -16px;
+                        padding-right: 16px;
+                        padding-left: 16px;
+                    }
                     .pbe-setting-item {
                         grid-column: 1 / -1 !important;
                     }
@@ -637,78 +681,168 @@ JSON;
             'Product usage' => home_url('/sitemap/product-usage.xml'),
             'Projects' => home_url('/sitemap/projects.xml'),
         ];
-        $sitemap_config = get_option('primer_better_woocommerce_endpoints_global_config', []);
-        $sitemap_config = is_array($sitemap_config) ? $sitemap_config : [];
         ?>
-        <div class="wrap">
+        <div class="wrap pbe-sitemap-page">
             <h1><?php echo esc_html__('Sitemap settings', 'primer-better-woocommerce-endpoints'); ?></h1>
             <p><?php echo esc_html__('Configure the frontend domain used in sitemap links. The sitemap endpoint itself remains on this WordPress/API domain.', 'primer-better-woocommerce-endpoints'); ?></p>
+            <style>
+                .pbe-sitemap-page .pbe-sitemap-card {
+                    max-width: 1100px;
+                    margin: 0 0 20px;
+                    padding: 20px 22px;
+                    border: 1px solid #c3c4c7;
+                    border-radius: 6px;
+                    background: #fff;
+                    box-shadow: 0 1px 2px rgb(0 0 0 / 4%);
+                }
+                .pbe-sitemap-page .pbe-sitemap-card h2 {
+                    margin: 0 0 16px;
+                    font-size: 16px;
+                    line-height: 1.4;
+                }
+                .pbe-sitemap-page .pbe-sitemap-card > .description {
+                    margin: -6px 0 16px;
+                }
+                .pbe-sitemap-page .pbe-sitemap-card input.regular-text {
+                    width: 100%;
+                    max-width: 520px;
+                }
+                .pbe-sitemap-page .pbe-sitemap-formats {
+                    display: grid;
+                    grid-template-columns: repeat(2, minmax(0, 1fr));
+                    gap: 18px 24px;
+                }
+                .pbe-sitemap-page .pbe-sitemap-format {
+                    min-width: 0;
+                    margin: 0;
+                }
+                .pbe-sitemap-page .pbe-sitemap-format label {
+                    display: block;
+                    margin-bottom: 7px;
+                }
+                .pbe-sitemap-page .pbe-sitemap-format .description {
+                    display: block;
+                    margin-top: 5px;
+                }
+                .pbe-sitemap-page .pbe-sitemap-placeholders {
+                    margin: 18px 0 0;
+                }
+                .pbe-sitemap-page .pbe-sitemap-urls {
+                    max-width: 1100px;
+                }
+                .pbe-sitemap-page .pbe-sitemap-urls td code {
+                    overflow-wrap: anywhere;
+                }
+                .pbe-sitemap-page .pbe-sitemap-enable-list {
+                    display: grid;
+                    grid-template-columns: repeat(2, minmax(0, 1fr));
+                    gap: 14px 24px;
+                }
+                .pbe-sitemap-page .pbe-sitemap-enable-item {
+                    display: flex;
+                    align-items: center;
+                    gap: 8px;
+                    margin: 0;
+                }
+                .pbe-sitemap-page .pbe-sitemap-enable-item strong {
+                    font-weight: 600;
+                }
+                @media screen and (max-width: 782px) {
+                    .pbe-sitemap-page .pbe-sitemap-card {
+                        padding: 16px;
+                    }
+                    .pbe-sitemap-page .pbe-sitemap-formats,
+                    .pbe-sitemap-page .pbe-sitemap-enable-list {
+                        grid-template-columns: 1fr;
+                    }
+                }
+            </style>
             <form action="options.php" method="post">
                 <?php settings_fields(self::SETTINGS_GROUP); ?>
-                <table class="form-table" role="presentation">
-                    <tr>
-                        <th scope="row"><label for="pbe-setting-sitemap_frontend_base_url"><?php echo esc_html__('Frontend base URL', 'primer-better-woocommerce-endpoints'); ?></label></th>
-                        <td>
-                            <?php self::render_field(['field' => [
-                                'key' => 'sitemap_frontend_base_url',
-                                'type' => 'text',
-                                'default_value' => '',
-                            ]]); ?>
-                            <p class="description"><?php echo esc_html__('Example: https://tehransneakers.com', 'primer-better-woocommerce-endpoints'); ?></p>
-                            <h3><?php echo esc_html__('URL formats', 'primer-better-woocommerce-endpoints'); ?></h3>
-                            <p class="description"><?php echo esc_html__('Leave a format empty to use the normal WordPress permalink.', 'primer-better-woocommerce-endpoints'); ?></p>
-                            <?php foreach ([
-                                'sitemap_product_category_url_format' => ['label' => 'Product category format', 'example' => '/shop/category/{slug}'],
-                                'sitemap_product_url_format' => ['label' => 'Product format', 'example' => '/shop/{slug}'],
-                                'sitemap_post_url_format' => ['label' => 'Post format', 'example' => '/blog/{slug}'],
-                                'sitemap_product_brand_url_format' => ['label' => 'Product brand format', 'example' => '/brand/{slug}'],
-                                'sitemap_product_usage_url_format' => ['label' => 'Product usage format', 'example' => '/usage/{slug}'],
-                                'sitemap_project_url_format' => ['label' => 'Project format', 'example' => '/project/{slug}'],
-                            ] as $format_key => $format): ?>
-                                <p>
-                                    <label for="pbe-setting-<?php echo esc_attr($format_key); ?>"><strong><?php echo esc_html($format['label']); ?></strong></label><br>
-                                    <?php self::render_field(['field' => [
-                                        'key' => $format_key,
-                                        'type' => 'text',
-                                        'default_value' => '',
-                                    ]]); ?>
-                                    <br><span class="description"><?php echo esc_html__('Example: ', 'primer-better-woocommerce-endpoints') . esc_html($format['example']); ?></span>
-                                </p>
+                <section class="pbe-sitemap-card">
+                    <h2><?php echo esc_html__('Frontend base URL', 'primer-better-woocommerce-endpoints'); ?></h2>
+                    <?php self::render_field(['field' => [
+                        'key' => 'sitemap_frontend_base_url',
+                        'type' => 'text',
+                        'default_value' => '',
+                    ]]); ?>
+                    <p class="description"><?php echo esc_html__('Example: https://tehransneakers.com', 'primer-better-woocommerce-endpoints'); ?></p>
+                </section>
+
+                <section class="pbe-sitemap-card">
+                    <h2><?php echo esc_html__('URL formats', 'primer-better-woocommerce-endpoints'); ?></h2>
+                    <p class="description"><?php echo esc_html__('Leave a format empty to use the normal WordPress permalink.', 'primer-better-woocommerce-endpoints'); ?></p>
+                    <div class="pbe-sitemap-formats">
+                        <?php foreach ([
+                            'sitemap_product_category_url_format' => ['label' => 'Product category format', 'example' => '/shop/category/{slug}'],
+                            'sitemap_product_url_format' => ['label' => 'Product format', 'example' => '/shop/{slug}'],
+                            'sitemap_post_url_format' => ['label' => 'Post format', 'example' => '/blog/{slug}'],
+                            'sitemap_product_brand_url_format' => ['label' => 'Product brand format', 'example' => '/brand/{slug}'],
+                            'sitemap_product_usage_url_format' => ['label' => 'Product usage format', 'example' => '/usage/{slug}'],
+                            'sitemap_project_url_format' => ['label' => 'Project format', 'example' => '/project/{slug}'],
+                        ] as $format_key => $format): ?>
+                            <p class="pbe-sitemap-format">
+                                <label for="pbe-setting-<?php echo esc_attr($format_key); ?>"><strong><?php echo esc_html($format['label']); ?></strong></label>
+                                <?php self::render_field(['field' => [
+                                    'key' => $format_key,
+                                    'type' => 'text',
+                                    'default_value' => '',
+                                ]]); ?>
+                                <span class="description"><?php echo esc_html__('Example: ', 'primer-better-woocommerce-endpoints') . esc_html($format['example']); ?></span>
+                            </p>
+                        <?php endforeach; ?>
+                    </div>
+                    <p class="description pbe-sitemap-placeholders"><?php echo esc_html__('Available placeholders: categories, brands and usage: {slug}, {id}, {name}, {parent}; products: {slug}, {id}, {title}, {sku}, {attribute:pa_color}, {meta:key}; posts: {slug}, {id}, {title}, {author_id}, {author}, {date}, {post_type}, {meta:key}.', 'primer-better-woocommerce-endpoints'); ?></p>
+                </section>
+
+                <section class="pbe-sitemap-card">
+                    <h2><?php echo esc_html__('Sitemap URLs', 'primer-better-woocommerce-endpoints'); ?></h2>
+                    <table class="widefat striped pbe-sitemap-urls">
+                        <thead>
+                            <tr>
+                                <th><?php echo esc_html__('Sitemap', 'primer-better-woocommerce-endpoints'); ?></th>
+                                <th><?php echo esc_html__('URL', 'primer-better-woocommerce-endpoints'); ?></th>
+                                <th><?php echo esc_html__('Open', 'primer-better-woocommerce-endpoints'); ?></th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <?php foreach ($sitemap_urls as $label => $url): ?>
+                                <tr>
+                                    <td><strong><?php echo esc_html($label); ?></strong></td>
+                                    <td><code><?php echo esc_html($url); ?></code></td>
+                                    <td><a class="button" href="<?php echo esc_url($url); ?>" target="_blank" rel="noopener noreferrer"><?php echo esc_html__('Open', 'primer-better-woocommerce-endpoints'); ?></a></td>
+                                </tr>
                             <?php endforeach; ?>
-                            <p class="description"><?php echo esc_html__('Available placeholders: categories, brands and usage: {slug}, {id}, {name}, {parent}; products: {slug}, {id}, {title}, {sku}, {attribute:pa_color}, {meta:key}; posts: {slug}, {id}, {title}, {author_id}, {author}, {date}, {post_type}, {meta:key}.', 'primer-better-woocommerce-endpoints'); ?></p>
-                            <h3><?php echo esc_html__('Sitemap URLs', 'primer-better-woocommerce-endpoints'); ?></h3>
-                            <ul>
-                                <?php foreach ($sitemap_urls as $label => $url): ?>
-                                    <?php $sitemap_slug = sanitize_title($label); ?>
-                                    <li>
-                                        <strong><?php echo esc_html($label); ?>:</strong>
-                                        <a href="<?php echo esc_url($url); ?>" target="_blank" rel="noopener noreferrer"><code><?php echo esc_html($url); ?></code></a>
-                                    </li>
-                                <?php endforeach; ?>
-                            </ul>
-                            <h3><?php echo esc_html__('Enable or disable sitemaps', 'primer-better-woocommerce-endpoints'); ?></h3>
-                            <p class="description"><?php echo esc_html__('The base sitemap is always enabled. Disabling a child sitemap removes it from the base index and its URL returns 404.', 'primer-better-woocommerce-endpoints'); ?></p>
-                            <?php foreach ([
-                                'sitemap_enable_product_categories' => 'Product categories',
-                                'sitemap_enable_products' => 'Products',
-                                'sitemap_enable_posts' => 'Posts',
-                                'sitemap_enable_product_brands' => 'Product brands',
-                                'sitemap_enable_product_usage' => 'Product usage',
-                                'sitemap_enable_projects' => 'Projects',
-                            ] as $enable_key => $label): ?>
-                                <p>
-                                    <?php self::render_field(['field' => [
-                                        'key' => $enable_key,
-                                        'type' => 'checkbox',
-                                        'default_value' => true,
-                                    ]]); ?>
-                                    <strong><?php echo esc_html($label); ?></strong>
-                                </p>
-                            <?php endforeach; ?>
-                        </td>
-                    </tr>
-                </table>
-                <?php submit_button(); ?>
+                        </tbody>
+                    </table>
+                </section>
+
+                <section class="pbe-sitemap-card">
+                    <h2><?php echo esc_html__('Enable or disable sitemaps', 'primer-better-woocommerce-endpoints'); ?></h2>
+                    <p class="description"><?php echo esc_html__('The base sitemap is always enabled. Disabling a child sitemap removes it from the base index and its URL returns 404.', 'primer-better-woocommerce-endpoints'); ?></p>
+                    <div class="pbe-sitemap-enable-list">
+                        <?php foreach ([
+                            'sitemap_enable_product_categories' => 'Product categories',
+                            'sitemap_enable_products' => 'Products',
+                            'sitemap_enable_posts' => 'Posts',
+                            'sitemap_enable_product_brands' => 'Product brands',
+                            'sitemap_enable_product_usage' => 'Product usage',
+                            'sitemap_enable_projects' => 'Projects',
+                        ] as $enable_key => $label): ?>
+                            <p class="pbe-sitemap-enable-item">
+                                <?php self::render_field(['field' => [
+                                    'key' => $enable_key,
+                                    'type' => 'checkbox',
+                                    'default_value' => true,
+                                ]]); ?>
+                                <strong><?php echo esc_html($label); ?></strong>
+                            </p>
+                        <?php endforeach; ?>
+                    </div>
+                </section>
+                <div style="max-width:1100px;">
+                    <?php submit_button(); ?>
+                </div>
             </form>
         </div>
         <?php
@@ -734,9 +868,10 @@ JSON;
                     <?php foreach (self::API_ROUTES as $route): ?>
                         <?php
                         $path = (string) $route['path'];
+                        $namespace = (string) ($route['namespace'] ?? 'primer-better-woocommerce/v1');
                         $example_path = str_replace('{product_id}', '1', $path);
-                        $display_url = rest_url('primer-better-woocommerce/v1/' . $path);
-                        $example_url = rest_url('primer-better-woocommerce/v1/' . $example_path);
+                        $display_url = rest_url($namespace . '/' . $path);
+                        $example_url = rest_url($namespace . '/' . $example_path);
                         ?>
                         <tr>
                             <td>

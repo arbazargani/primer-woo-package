@@ -42,6 +42,8 @@ if (!class_exists('PWC_Product_Usage_Taxonomy')) {
             add_action('admin_enqueue_scripts', [self::class, 'enqueue_admin_assets']);
             add_filter('woocommerce_rest_product_collection_params', [self::class, 'add_rest_collection_param']);
             add_filter('woocommerce_rest_product_object_query', [self::class, 'filter_rest_product_query'], 10, 2);
+            add_filter('woocommerce_product_query_tax_query', [self::class, 'filter_product_gender_query'], 10, 2);
+            add_action('widgets_init', [self::class, 'register_gender_filter_widget']);
             add_filter('manage_product_posts_columns', [self::class, 'remove_product_list_column'], PHP_INT_MAX);
             add_filter('manage_edit-product_columns', [self::class, 'remove_product_list_column'], PHP_INT_MAX);
         }
@@ -145,6 +147,40 @@ if (!class_exists('PWC_Product_Usage_Taxonomy')) {
             return $args;
         }
 
+        public static function filter_product_gender_query(array $tax_query, $query): array
+        {
+            $raw_value = isset($_GET['filter_product_gender'])
+                ? wp_unslash($_GET['filter_product_gender'])
+                : '';
+            if (!is_scalar($raw_value) || trim((string) $raw_value) === '') {
+                return $tax_query;
+            }
+
+            $terms = array_values(array_filter(array_map(
+                'sanitize_title',
+                explode(',', (string) $raw_value)
+            )));
+            if (!$terms) {
+                return $tax_query;
+            }
+
+            $tax_query[] = [
+                'taxonomy' => self::GENDER_TAXONOMY,
+                'field'    => 'slug',
+                'terms'    => $terms,
+                'operator' => 'IN',
+            ];
+
+            return $tax_query;
+        }
+
+        public static function register_gender_filter_widget(): void
+        {
+            if (class_exists('PWC_Product_Gender_Filter_Widget')) {
+                register_widget('PWC_Product_Gender_Filter_Widget');
+            }
+        }
+
         public static function register_gender_taxonomy(): void
         {
             register_taxonomy(
@@ -168,6 +204,7 @@ if (!class_exists('PWC_Product_Usage_Taxonomy')) {
                         'back_to_items'    => __('← بازگشت به جنسیت‌ها', 'primer-better-woocommerce-endpoints'),
                     ],
                     'public'            => true,
+                    'publicly_queryable'=> true,
                     'hierarchical'      => true,
                     'show_ui'           => true,
                     'show_admin_column' => true,
@@ -175,7 +212,7 @@ if (!class_exists('PWC_Product_Usage_Taxonomy')) {
                     'show_in_rest'      => true,
                     'rest_base'         => 'product-gender',
                     'query_var'         => self::GENDER_TAXONOMY,
-                    'rewrite'           => ['slug' => 'product-gender'],
+                    'rewrite'           => ['slug' => 'product-gender', 'hierarchical' => true],
                     'capabilities'      => [
                         'manage_terms' => 'manage_product_terms',
                         'edit_terms'   => 'edit_product_terms',
@@ -442,6 +479,89 @@ if (!class_exists('PWC_Product_Usage_Taxonomy')) {
                 )
             );
             exit;
+        }
+    }
+
+    if (class_exists('WP_Widget') && !class_exists('PWC_Product_Gender_Filter_Widget')) {
+        class PWC_Product_Gender_Filter_Widget extends WP_Widget
+        {
+            public function __construct()
+            {
+                parent::__construct(
+                    'pwc_product_gender_filter',
+                    __('Filter Products by Gender', 'primer-better-woocommerce-endpoints'),
+                    ['description' => __('Filter products by product gender.', 'primer-better-woocommerce-endpoints')]
+                );
+            }
+
+            public function form($instance): void
+            {
+                $title = isset($instance['title']) ? (string) $instance['title'] : __('Filter by gender', 'primer-better-woocommerce-endpoints');
+                ?>
+                <p>
+                    <label for="<?php echo esc_attr($this->get_field_id('title')); ?>"><?php esc_html_e('Title:', 'primer-better-woocommerce-endpoints'); ?></label>
+                    <input class="widefat" id="<?php echo esc_attr($this->get_field_id('title')); ?>" name="<?php echo esc_attr($this->get_field_name('title')); ?>" type="text" value="<?php echo esc_attr($title); ?>">
+                </p>
+                <?php
+            }
+
+            public function update($new_instance, $old_instance): array
+            {
+                return ['title' => sanitize_text_field($new_instance['title'] ?? '')];
+            }
+
+            public function widget($args, $instance): void
+            {
+                if (!function_exists('is_shop') || (!is_shop() && !is_product_taxonomy())) {
+                    return;
+                }
+
+                $terms = get_terms([
+                    'taxonomy'   => 'product_gender',
+                    'hide_empty' => true,
+                ]);
+                if (is_wp_error($terms) || !$terms) {
+                    return;
+                }
+
+                $selected = isset($_GET['filter_product_gender'])
+                    ? wp_unslash($_GET['filter_product_gender'])
+                    : '';
+                $selected = is_scalar($selected)
+                    ? array_values(array_filter(array_map('sanitize_title', explode(',', (string) $selected))))
+                    : [];
+                $base_url = remove_query_arg(['filter_product_gender', 'paged']);
+                $title = isset($instance['title']) ? (string) $instance['title'] : '';
+
+                echo $args['before_widget'];
+                if ($title !== '') {
+                    echo $args['before_title'] . esc_html($title) . $args['after_title'];
+                }
+                echo '<ul class="product-gender-filter">';
+                foreach ($terms as $term) {
+                    $next_selected = $selected;
+                    if (in_array($term->slug, $next_selected, true)) {
+                        $next_selected = array_values(array_diff($next_selected, [$term->slug]));
+                    } else {
+                        $next_selected[] = $term->slug;
+                    }
+
+                    $url = $next_selected
+                        ? add_query_arg('filter_product_gender', implode(',', $next_selected), $base_url)
+                        : $base_url;
+                    $is_selected = in_array($term->slug, $selected, true);
+                    printf(
+                        '<li class="%1$s"><a href="%2$s"%3$s>%4$s</a> <span class="count">(%5$s)</span></li>',
+                        esc_attr($is_selected ? 'chosen' : ''),
+                        esc_url($url),
+                        $is_selected ? ' aria-current="true"' : '',
+                        esc_html($term->name),
+                        esc_html(number_format_i18n($term->count))
+                    );
+                }
+                echo '</ul>';
+                echo $args['after_widget'];
+            }
         }
     }
 

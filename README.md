@@ -1,10 +1,12 @@
 # Primer Woo Package
 
-Version 1.2 adds SEO data to the single-product route.
+Version 4.2 adds customer login and registration with Bearer-token authentication.
 
 WooCommerce REST API endpoints for attributes, terms, swatches, product attributes and variable-product combinations.
 
 **Author:** Alireza Bazargani
+
+See [docs/auth.md](docs/auth.md) for the customer authentication request fields, response format, and Bearer-token usage.
 
 ## Global settings
 
