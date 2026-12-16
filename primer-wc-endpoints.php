@@ -2,7 +2,7 @@
 /**
  * Plugin Name: Primer Woo Package
  * Description: WooCommerce REST API, customer authentication, product data, taxonomies, cache tools and payment gateways.
- * Version: 5.0.0
+ * Version: 5.1.0
  * Author: Alireza Bazargani
  * Requires at least: 6.4
  * Requires PHP: 8.1
@@ -586,9 +586,13 @@ final class Primer_Better_WooCommerce_Endpoints
             }
         }
 
+        $is_dual_color = (isset($meta['is_dual_color']) && $meta['is_dual_color'] == ['yes']) ? true : false;
+
         return [
             'type' => $image ? 'image' : ($color ? 'color' : 'none'),
+            'is_dual_color' => $is_dual_color,
             'color' => $color,
+            'secondary_color' => $is_dual_color ? $meta['secondary_color'][0] : null,
             'image' => $image,
             'source' => [
                 'color_meta_key' => $color_key,
