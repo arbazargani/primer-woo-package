@@ -16,7 +16,6 @@ if (!class_exists('Primer_Nav_Items_Options')) {
 
         public static function boot(): void
         {
-            add_filter('rest_menu_read_access', '__return_true');
             add_action('admin_enqueue_scripts', [self::class, 'enqueue_admin_assets']);
             add_action('wp_nav_menu_item_custom_fields', [self::class, 'render_custom_fields'], 10, 2);
             add_action('wp_update_nav_menu_item', [self::class, 'save_menu_item'], 10, 2);
