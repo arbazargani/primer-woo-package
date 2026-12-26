@@ -10,6 +10,7 @@
 4. A card-to-card payment gateway with receipt upload, REST endpoints, Blocks integration, and admin review actions.
 5. A Zarinpal payment gateway with WooCommerce settings, REST configuration/callback endpoints, and v4 payment verification.
 6. Independent hierarchical `product_usage` and `product_gender` taxonomies for WooCommerce products, with Persian admin labels and per-term thumbnail images.
+7. Six configurable product positions with product-editor assignments and public REST endpoints.
 
 The plugin is located at:
 
@@ -34,12 +35,13 @@ require_once __DIR__ . '/primer-wc-settings.php';
 require_once __DIR__ . '/primer-cache-settings.php';
 require_once __DIR__ . '/primer-card-to-card-payment.php';
 require_once __DIR__ . '/primer-product-usage-taxonomy.php';
+require_once __DIR__ . '/primer-positions.php';
 require_once __DIR__ . '/primer-zarinpal-payment.php';
 require_once __DIR__ . '/primer-wc-helpers.php';
 require_once __DIR__ . '/primer-wc-login.php';
 ```
 
-The main file must remain a thin bootstrap/integration point. New independent features should normally be implemented in their own file and loaded with one `require_once` statement.
+The main file must remain a thin bootstrap/integration point. New independent features should normally be implemented in their own file and loaded with one `require_once` statement. The plugin header currently declares version `5.2.0` and describes product positions alongside its other capabilities.
 
 ## File map
 
@@ -56,6 +58,7 @@ Responsibilities:
 - Registers the `primer-better-woocommerce/v1` REST routes on `rest_api_init`.
 - Formats products, attributes, terms, variations, SEO data, and structured data.
 - Boots the settings class and the main REST class.
+- Loads `Primer_Positions` from the independent `primer-positions.php` feature module.
 
 Main REST namespace:
 
@@ -72,6 +75,8 @@ Routes currently available in the main REST namespace:
 | GET | `/global-config` | Returns public settings field definitions and saved public configuration. | Public (`__return_true`) |
 | GET | `/attributes` | Returns global WooCommerce attributes, their taxonomies, terms, and detected swatch data. | Public (`__return_true`) |
 | GET | `/usages` | Returns all Product Usage terms, including descriptions, hierarchy, usage counts, and thumbnail data. | Public (`__return_true`) |
+| GET | `/positions` | Returns active product positions sorted by configured order. | Public (`__return_true`) |
+| GET | `/positions/{position}` | Returns position settings and assigned published products for an active position. | Public (`__return_true`) |
 | GET | `/products/{id}/attributes` | Returns a product's attributes, assigned Product Usage terms, and variable-product combinations. | Public (`__return_true`) |
 | GET | `/products/{id}` | Returns compact product data, attributes, assigned Product Usage terms, combinations, and SEO/schema data. | Public (`__return_true`) |
 
@@ -108,6 +113,7 @@ Responsibilities:
 - Enqueues admin assets for settings-page media controls.
 - Maintains the `API_ROUTES` registry used to render the endpoint table on the `primer-wc-api-endpoints` admin page.
 - Documents the Product Usage endpoint in that table as `GET usages`, corresponding to `/wp-json/primer-better-woocommerce/v1/usages`.
+- Documents the position endpoints as `GET positions` and `GET positions/{position_id}`; the example link substitutes `pos-1` for the position ID.
 
 Admin menu identifiers:
 
@@ -125,17 +131,35 @@ POST login
 GET global-config
 GET attributes
 GET usages
+GET positions
+GET positions/{position_id}
 GET products/{product_id}/attributes
 GET products/{product_id}
 ```
 
-The displayed paths are relative to the `primer-better-woocommerce/v1` namespace. Authentication routes are registered by `Primer_WC_Login`; the other listed routes are registered by the main endpoints class. The Product Usage row represents:
+The displayed paths are relative to the `primer-better-woocommerce/v1` namespace. Authentication routes are registered by `Primer_WC_Login`; the other listed routes are registered by feature modules or the main endpoints class. The Product Usage row represents:
 
 ```text
 GET /wp-json/primer-better-woocommerce/v1/usages
 ```
 
-The settings class boots with `admin_menu`, `admin_init`, and `admin_enqueue_scripts` hooks. Its `API_ROUTES` registry is documentation-only; it does not register REST routes itself. Product and configuration routes are registered in `Primer_Better_WooCommerce_Endpoints::register_routes()`; authentication routes are registered by `Primer_WC_Login`.
+The settings class boots with `admin_menu`, `admin_init`, and `admin_enqueue_scripts` hooks. Its `API_ROUTES` registry is documentation-only; it does not register REST routes itself. Product and configuration routes are registered in `Primer_Better_WooCommerce_Endpoints::register_routes()`; authentication routes are registered by `Primer_WC_Login`, and position routes by `Primer_Positions`.
+
+### `primer-positions.php`
+
+Independent product-position settings, assignment, and REST API feature.
+
+Main class: `Primer_Positions`.
+
+- Defines six stable position IDs: `pos-1` through `pos-6`.
+- Adds a **Positions** submenu under the Primer Woo API admin menu with editable label, active status, products count, and sort order for each slot.
+- Defaults all six positions to active, with labels `Position 1` through `Position 6`, a product limit of 10, and sort orders 1 through 6.
+- Adds a side metabox to the WooCommerce product editor. Each checkbox uses the position's configured label; multiple positions can be assigned to one product.
+- Saves assignments as an array in product metadata `_primer_positions`, with nonce, autosave, revision, and capability checks.
+- Registers public GET routes `/positions` and `/positions/{position}` in `primer-better-woocommerce/v1`. The list excludes inactive positions and sorts by configured order. The detail route returns 404 for unknown/inactive positions and includes published assigned products up to the configured products count.
+- Returns compact product data (`id`, `name`, `slug`, `permalink`, `price`, and image URL) for position contents.
+
+Settings are stored in WordPress option `primer_positions_settings`, keyed by position ID. A configured products count of zero returns an empty product list.
 
 ### `primer-cache-settings.php`
 
@@ -332,11 +356,13 @@ WordPress admin bar
 Primer Woo API
 ├── Settings
 ├── API endpoints
+├── Positions
 └── Cache settings
     ├── Revalidation settings
     └── Purge cache
 
 WooCommerce
+├── Product editor: Positions side metabox
 ├── استفاده محصول
 └── جنسیت
 
@@ -379,6 +405,8 @@ The plugin uses existing WordPress/WooCommerce storage APIs and does not create 
 | Data | Storage |
 |---|---|
 | Global plugin settings | WordPress option `primer_better_woocommerce_endpoints_global_config` |
+| Product position settings | WordPress option `primer_positions_settings`, keyed by `pos-1` through `pos-6` |
+| Product position assignments | Product post metadata `_primer_positions`, containing an array of position IDs |
 | Card-to-card gateway settings | WooCommerce gateway settings plus feature options |
 | Card-to-card receipt data | WooCommerce order metadata prefixed `_pwc_card_receipt_` |
 | Customer auth token hashes and expirations | Per-user metadata prefixed `_primer_wc_auth_token_` (raw tokens are never stored) |
@@ -398,6 +426,8 @@ Important lifecycle points:
 - Customer auth and payment REST routes are registered on `rest_api_init`.
 - Bearer-token authentication is integrated through `determine_current_user`.
 - Taxonomies are registered on `init`.
+- Product position routes are registered on `rest_api_init`; the position settings page and product-editor metabox are registered on admin hooks.
+- Position assignments are saved on `save_post_product` after nonce, autosave, revision, and capability validation.
 - REST routes are registered on `rest_api_init`.
 - Admin menus are registered on `admin_menu`.
 - Settings are registered on `admin_init`.

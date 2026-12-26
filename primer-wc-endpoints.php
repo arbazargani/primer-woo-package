@@ -1,8 +1,8 @@
 <?php
 /**
  * Plugin Name: Primer Woo Package
- * Description: WooCommerce REST API, customer authentication, product data, taxonomies, cache tools and payment gateways.
- * Version: 5.1.0
+ * Description: WooCommerce REST API, customer authentication, product positions, taxonomies, cache tools and payment gateways.
+ * Version: 5.2.0
  * Author: Alireza Bazargani
  * Requires at least: 6.4
  * Requires PHP: 8.1
@@ -16,6 +16,7 @@ require_once __DIR__ . '/primer-wc-settings.php';
 require_once __DIR__ . '/primer-cache-settings.php';
 require_once __DIR__ . '/primer-card-to-card-payment.php';
 require_once __DIR__ . '/primer-product-usage-taxonomy.php';
+require_once __DIR__ . '/primer-positions.php';
 require_once __DIR__ . '/primer-zarinpal-payment.php';
 require_once __DIR__ . '/primer-wc-helpers.php';
 require_once __DIR__ . '/primer-wc-login.php';

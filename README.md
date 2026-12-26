@@ -1,6 +1,6 @@
 # Primer Woo Package
 
-Version 4.2 adds customer login and registration with Bearer-token authentication.
+Version 5.2 adds configurable product positions with public REST endpoints. Customer login and registration with Bearer-token authentication were introduced in version 4.2.
 
 WooCommerce REST API endpoints for attributes, terms, swatches, product attributes and variable-product combinations.
 
@@ -10,7 +10,7 @@ See [docs/auth.md](docs/auth.md) for the customer authentication request fields,
 
 ## Global settings
 
-The plugin adds a **Primer WooCommerce API** admin menu group with the `assets/icon.svg` icon. It contains **Settings** and **API endpoints** submenu pages. The settings panel is generated from a JSON field definition in `primer-wc-settings.php` and supports media pickers, text, text areas, selects, checkboxes and color pickers.
+The plugin adds a **Primer WooCommerce API** admin menu group with the `assets/icon.svg` icon. It contains **Settings** and **API endpoints** submenu pages. The settings panel is generated from a JSON field definition in `primer-wc-settings.php` and supports media pickers, text, text areas, selects, checkboxes and color pickers. The **Positions** submenu configures six product positions (`pos-1` through `pos-6`), each with a label, active status, product limit and sort order.
 
 ### Global configuration
 
@@ -58,6 +58,10 @@ Returns compact product data together with attributes, variable-product combinat
 When Yoast SEO is active, `seo` contains the resolved title, description, canonical URL, robots directives, breadcrumbs, Open Graph/Twitter values, a standard-compatible `yoast_head_json` object and Yoast's generated schema graph. When WooCommerce Structured Data is available, its product schema is included as `woocommerce_schema` and merged into `schema`; this includes Yoast WooCommerce SEO enrichments when that extension is active.
 
 The `seo.available` and `seo.woocommerce_seo.available` flags make it safe for clients to consume the response on sites where either SEO plugin is not installed.
+
+### Product positions
+
+`GET /wp-json/primer-better-woocommerce/v1/positions` returns the active positions ordered by sort order. `GET /wp-json/primer-better-woocommerce/v1/positions/{position_id}` returns the published products assigned to an active position, limited by that position's products-count setting. Assign one or more positions in the Positions box in the WooCommerce product editor.
 
 ## Example combination
 

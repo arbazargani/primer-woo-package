@@ -43,6 +43,18 @@ final class Primer_Better_WooCommerce_Endpoints_Settings
             'description' => 'Returns all Product Usage terms, descriptions, hierarchy and thumbnails.',
         ],
         [
+            'label' => 'Active positions',
+            'method' => 'GET',
+            'path' => 'positions',
+            'description' => 'Returns active product positions ordered by their configured sort order.',
+        ],
+        [
+            'label' => 'Position products',
+            'method' => 'GET',
+            'path' => 'positions/{position_id}',
+            'description' => 'Returns products assigned to the requested active position, up to its configured product count.',
+        ],
+        [
             'label' => 'Product attributes',
             'method' => 'GET',
             'path' => 'products/{product_id}/attributes',
@@ -869,7 +881,7 @@ JSON;
                         <?php
                         $path = (string) $route['path'];
                         $namespace = (string) ($route['namespace'] ?? 'primer-better-woocommerce/v1');
-                        $example_path = str_replace('{product_id}', '1', $path);
+                        $example_path = str_replace(['{product_id}', '{position_id}'], ['1', 'pos-1'], $path);
                         $display_url = rest_url($namespace . '/' . $path);
                         $example_url = rest_url($namespace . '/' . $example_path);
                         ?>
