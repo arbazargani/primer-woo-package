@@ -20,6 +20,7 @@ require_once __DIR__ . '/primer-positions.php';
 require_once __DIR__ . '/primer-zarinpal-payment.php';
 require_once __DIR__ . '/primer-wc-helpers.php';
 require_once __DIR__ . '/primer-wc-login.php';
+require_once __DIR__ . '/primer-nav-items-options.php';
 
 final class Primer_Better_WooCommerce_Endpoints
 {

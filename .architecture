@@ -11,6 +11,7 @@
 5. A Zarinpal payment gateway with WooCommerce settings, REST configuration/callback endpoints, and v4 payment verification.
 6. Independent hierarchical `product_usage` and `product_gender` taxonomies for WooCommerce products, with Persian admin labels and per-term thumbnail images.
 7. Six configurable product positions with product-editor assignments and public REST endpoints.
+8. Image icons for custom navigation menu links, exposed in menu item REST responses.
 
 The plugin is located at:
 
@@ -39,6 +40,7 @@ require_once __DIR__ . '/primer-positions.php';
 require_once __DIR__ . '/primer-zarinpal-payment.php';
 require_once __DIR__ . '/primer-wc-helpers.php';
 require_once __DIR__ . '/primer-wc-login.php';
+require_once __DIR__ . '/primer-nav-items-options.php';
 ```
 
 The main file must remain a thin bootstrap/integration point. New independent features should normally be implemented in their own file and loaded with one `require_once` statement. The plugin header currently declares version `5.2.0` and describes product positions alongside its other capabilities.
@@ -59,6 +61,7 @@ Responsibilities:
 - Formats products, attributes, terms, variations, SEO data, and structured data.
 - Boots the settings class and the main REST class.
 - Loads `Primer_Positions` from the independent `primer-positions.php` feature module.
+- Loads `Primer_Nav_Items_Options` from `primer-nav-items-options.php` for custom-link image icons and REST data.
 
 Main REST namespace:
 
@@ -160,6 +163,17 @@ Main class: `Primer_Positions`.
 - Returns compact product data (`id`, `name`, `slug`, `permalink`, `price`, and image URL) for position contents.
 
 Settings are stored in WordPress option `primer_positions_settings`, keyed by position ID. A configured products count of zero returns an empty product list.
+
+### `primer-nav-items-options.php`
+
+Custom navigation menu link image-icon feature.
+
+Main class: `Primer_Nav_Items_Options`.
+
+- Adds an image picker to custom-link items on the WordPress Navigation Menus screen; other menu item types are not given this field.
+- Saves validated image attachment IDs to `_menu_item_image_id` when the user can edit theme options and removes stale/invalid values.
+- Adds the `menu_image` REST field to `nav_menu_item` responses, returning attachment ID, full URL, alt text, dimensions, and available image-size URLs/dimensions. It returns `null` for non-custom links or invalid/missing images.
+- Enqueues the WordPress Media Library only on `nav-menus.php` and registers all hooks from the class `boot()` method.
 
 ### `primer-cache-settings.php`
 
