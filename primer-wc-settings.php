@@ -330,6 +330,24 @@ final class Primer_Better_WooCommerce_Endpoints_Settings
         "values": [],
         "key": "secondary_color",
         "default_value": "#7d22b1"
+    },
+    {
+        "label": "نمایش متن ناموجود بودن محصول",
+        "group": "legacy_themes",
+        "width": 6,
+        "type": "checkbox",
+        "values": [],
+        "key": "legacy_theme_out_of_stock_text_enabled",
+        "default_value": false
+    },
+    {
+        "label": "متن نمایش برای محصول ناموجود",
+        "group": "legacy_themes",
+        "width": 6,
+        "type": "text",
+        "values": [],
+        "key": "legacy_theme_out_of_stock_text",
+        "default_value": "ناموجود"
     }
 ]
 JSON;
@@ -360,6 +378,12 @@ JSON;
         "key": "sitemap",
         "label": "سایت‌مپ",
         "type": "info"
+    },
+    {
+        "key": "legacy_themes",
+        "label": "قابلیت‌های سازگار با پوسته‌های وردپرس",
+        "type": "info",
+        "description": "این قابلیت با پوسته‌های وردپرسی که HTML قیمت ووکامرس را نمایش می‌دهند کار می‌کند و روی پاسخ‌های API یا فرانت‌اندهای اختصاصی تأثیری ندارد."
     }
 ]
 JSON;
@@ -373,6 +397,7 @@ JSON;
         add_action('admin_menu', [self::class, 'register_admin_menu']);
         add_action('admin_init', [self::class, 'register_settings']);
         add_action('admin_enqueue_scripts', [self::class, 'enqueue_assets']);
+        add_filter('woocommerce_get_price_html', [self::class, 'filter_out_of_stock_price_html'], 10, 2);
     }
 
     public static function get_fields(): array
@@ -391,12 +416,16 @@ JSON;
 
     public static function get_public_fields(): array
     {
+        $public_fields = array_filter(self::get_fields(), static function (array $field): bool {
+            return self::get_group_key($field['group'] ?? null) !== 'legacy_themes';
+        });
+
         return array_map(static function (array $field): array {
             unset($field['group']);
             unset($field['width']);
 
             return $field;
-        }, self::get_fields());
+        }, $public_fields);
     }
 
     private static function get_groups(): array
@@ -418,6 +447,10 @@ JSON;
         $config = self::get_config();
 
         foreach (self::get_fields() as $field) {
+            if (self::get_group_key($field['group'] ?? null) === 'legacy_themes') {
+                unset($config[self::get_field_key($field)]);
+                continue;
+            }
             $key = self::get_field_key($field);
             if ($key === '' || self::normalize_type($field['type'] ?? '') !== 'media-picker') continue;
 
@@ -481,6 +514,23 @@ JSON;
             'default' => [],
             'sanitize_callback' => [self::class, 'sanitize_settings'],
         ]);
+    }
+
+    public static function filter_out_of_stock_price_html(string $price_html, $product): string
+    {
+        if ((defined('REST_REQUEST') && REST_REQUEST) || !is_object($product) || !method_exists($product, 'is_in_stock')) {
+            return $price_html;
+        }
+
+        $config = self::get_config();
+        if (empty($config['legacy_theme_out_of_stock_text_enabled']) || $product->is_in_stock()) {
+            return $price_html;
+        }
+
+        $text = trim((string) ($config['legacy_theme_out_of_stock_text'] ?? ''));
+        if ($text === '') return $price_html;
+
+        return '<span class="pbe-out-of-stock-price-text">' . esc_html($text) . '</span>';
     }
 
     public static function sanitize_settings($input): array
@@ -662,6 +712,9 @@ JSON;
         ?>
         <section class="pbe-settings-group pbe-settings-group--<?php echo esc_attr($variant); ?>">
             <h2 class="pbe-settings-group__title"><?php echo esc_html($title); ?></h2>
+            <?php if (is_scalar($group['description'] ?? null) && (string) $group['description'] !== ''): ?>
+                <p class="description"><?php echo esc_html((string) $group['description']); ?></p>
+            <?php endif; ?>
             <div class="pbe-settings-fields">
                 <?php foreach ($fields as $field): ?>
                     <?php
