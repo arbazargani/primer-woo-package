@@ -1,6 +1,6 @@
 <?php
 /**
- * Custom menu item image options and REST API data.
+ * Custom menu item options and REST API data.
  */
 
 if (!defined('ABSPATH')) {
@@ -12,7 +12,10 @@ if (!class_exists('Primer_Nav_Items_Options')) {
     {
         private const META_KEY = '_menu_item_image_id';
         private const FIELD_NAME = 'menu-item-image-id';
+        private const MEGA_MENU_META_KEY = '_menu_item_is_mega_menu';
+        private const MEGA_MENU_FIELD_NAME = 'menu-item-is-mega-menu';
         private const REST_FIELD = 'menu_image';
+        private const MEGA_MENU_REST_FIELD = 'is_mega_menu';
 
         public static function boot(): void
         {
@@ -35,6 +38,21 @@ if (!class_exists('Primer_Nav_Items_Options')) {
 
         public static function render_custom_fields(int $item_id, $menu_item): void
         {
+            $is_mega_menu = (bool) get_post_meta($item_id, self::MEGA_MENU_META_KEY, true);
+            ?>
+            <p class="description description-wide menu-item-mega-menu-field">
+                <label>
+                    <input
+                        type="checkbox"
+                        name="<?php echo esc_attr(self::MEGA_MENU_FIELD_NAME); ?>[<?php echo esc_attr((string) $item_id); ?>]"
+                        value="1"
+                        <?php checked($is_mega_menu); ?>
+                    >
+                    <?php echo esc_html__('Mega menu', 'primer-better-woocommerce-endpoints'); ?>
+                </label>
+            </p>
+            <?php
+
             if (!isset($menu_item->type) || $menu_item->type !== 'custom') {
                 return;
             }
@@ -82,6 +100,19 @@ if (!class_exists('Primer_Nav_Items_Options')) {
             }
 
             $item_type = get_post_meta($menu_item_id, '_menu_item_type', true);
+            $mega_menu_values = isset($_POST[self::MEGA_MENU_FIELD_NAME])
+                ? wp_unslash($_POST[self::MEGA_MENU_FIELD_NAME])
+                : [];
+            $is_mega_menu = is_array($mega_menu_values)
+                && isset($mega_menu_values[$menu_item_id])
+                && (string) $mega_menu_values[$menu_item_id] === '1';
+
+            if ($is_mega_menu) {
+                update_post_meta($menu_item_id, self::MEGA_MENU_META_KEY, '1');
+            } else {
+                delete_post_meta($menu_item_id, self::MEGA_MENU_META_KEY);
+            }
+
             $image_ids = isset($_POST[self::FIELD_NAME]) ? wp_unslash($_POST[self::FIELD_NAME]) : [];
             $image_id = is_array($image_ids) && isset($image_ids[$menu_item_id])
                 ? absint($image_ids[$menu_item_id])
@@ -113,6 +144,22 @@ if (!class_exists('Primer_Nav_Items_Options')) {
                     ],
                 ],
             ]);
+
+            register_rest_field('nav_menu_item', self::MEGA_MENU_REST_FIELD, [
+                'get_callback' => [self::class, 'get_menu_item_is_mega_menu'],
+                'schema' => [
+                    'description' => __('Whether the menu item is a mega menu item', 'primer-better-woocommerce-endpoints'),
+                    'type' => 'boolean',
+                    'context' => ['view', 'edit'],
+                ],
+            ]);
+        }
+
+        public static function get_menu_item_is_mega_menu(array $object): bool
+        {
+            $menu_item_id = absint($object['id'] ?? 0);
+            return $menu_item_id > 0
+                && get_post_meta($menu_item_id, self::MEGA_MENU_META_KEY, true) === '1';
         }
 
         public static function get_menu_item_image(array $object): ?array

@@ -12,6 +12,7 @@
 6. Independent hierarchical `product_usage` and `product_gender` taxonomies for WooCommerce products, with Persian admin labels and per-term thumbnail images.
 7. Six configurable product positions with product-editor assignments and public REST endpoints.
 8. Image icons for custom navigation menu links, exposed in menu item REST responses.
+9. A per-item mega-menu checkbox for all navigation menu item types, exposed in menu item REST responses.
 
 The plugin is located at:
 
@@ -43,7 +44,7 @@ require_once __DIR__ . '/primer-wc-login.php';
 require_once __DIR__ . '/primer-nav-items-options.php';
 ```
 
-The main file must remain a thin bootstrap/integration point. New independent features should normally be implemented in their own file and loaded with one `require_once` statement. The plugin header currently declares version `5.2.0` and describes product positions alongside its other capabilities.
+The main file must remain a thin bootstrap/integration point. New independent features should normally be implemented in their own file and loaded with one `require_once` statement. The plugin header currently declares version `5.4.0` and describes product positions alongside its other capabilities.
 
 ## File map
 
@@ -61,7 +62,7 @@ Responsibilities:
 - Formats products, attributes, terms, variations, SEO data, and structured data.
 - Boots the settings class and the main REST class.
 - Loads `Primer_Positions` from the independent `primer-positions.php` feature module.
-- Loads `Primer_Nav_Items_Options` from `primer-nav-items-options.php` for custom-link image icons and REST data.
+- Loads `Primer_Nav_Items_Options` from `primer-nav-items-options.php` for custom-link image icons, per-item mega-menu flags, and REST data.
 
 Main REST namespace:
 
@@ -166,13 +167,16 @@ Settings are stored in WordPress option `primer_positions_settings`, keyed by po
 
 ### `primer-nav-items-options.php`
 
-Custom navigation menu link image-icon feature.
+Navigation menu item image-icon and mega-menu feature.
 
 Main class: `Primer_Nav_Items_Options`.
 
 - Adds an image picker to custom-link items on the WordPress Navigation Menus screen; other menu item types are not given this field.
+- Adds an `is_mega_menu` checkbox to all menu item types on the WordPress Navigation Menus screen.
 - Saves validated image attachment IDs to `_menu_item_image_id` when the user can edit theme options and removes stale/invalid values.
+- Saves checked mega-menu flags to `_menu_item_is_mega_menu`; unchecked or missing checkboxes remove the stored flag.
 - Adds the `menu_image` REST field to `nav_menu_item` responses, returning attachment ID, full URL, alt text, dimensions, and available image-size URLs/dimensions. It returns `null` for non-custom links or invalid/missing images.
+- Adds the boolean `is_mega_menu` REST field to every `nav_menu_item` response, returning `false` when the item is not flagged.
 - Enqueues the WordPress Media Library only on `nav-menus.php` and registers all hooks from the class `boot()` method.
 
 ### `primer-cache-settings.php`
