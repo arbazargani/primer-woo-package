@@ -258,19 +258,24 @@ if (!class_exists('Primer_Woo_Sitemaps')) {
 
             $encoded = [];
             foreach ($placeholders as $key => $value) {
-                $encoded['{' . $key . '}'] = rawurlencode((string) $value);
+                $encoded['{' . $key . '}'] = self::encode_placeholder((string) $value);
             }
 
             $format = preg_replace_callback('/\\{meta:([^{}]+)\\}/', static function (array $matches) use ($post_id): string {
                 if ($post_id <= 0) return '';
                 $value = get_post_meta($post_id, sanitize_key($matches[1]), true);
-                return is_scalar($value) ? rawurlencode((string) $value) : '';
+                return is_scalar($value) ? self::encode_placeholder((string) $value) : '';
             }, $format);
 
             $path = strtr($format, $encoded);
             if (preg_match('~^https?://~i', $path)) return esc_url_raw($path);
 
             return esc_url_raw($base_url . '/' . ltrim($path, '/'));
+        }
+
+        private static function encode_placeholder(string $value): string
+        {
+            return rawurlencode(rawurldecode($value));
         }
 
         private static function frontend_url(string $url, array $config): string

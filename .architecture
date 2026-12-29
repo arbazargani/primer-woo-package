@@ -13,6 +13,7 @@
 7. Six configurable product positions with product-editor assignments and public REST endpoints.
 8. Image icons for custom navigation menu links, exposed in menu item REST responses.
 9. A per-item mega-menu checkbox for all navigation menu item types, exposed in menu item REST responses.
+10. XML sitemap index and child sitemap endpoints for products, posts, product categories, product brands, product usage, and projects, with configurable frontend URLs and URL formats.
 
 The plugin is located at:
 
@@ -42,9 +43,10 @@ require_once __DIR__ . '/primer-zarinpal-payment.php';
 require_once __DIR__ . '/primer-wc-helpers.php';
 require_once __DIR__ . '/primer-wc-login.php';
 require_once __DIR__ . '/primer-nav-items-options.php';
+require_once __DIR__ . '/primer-sitemaps.php';
 ```
 
-The main file must remain a thin bootstrap/integration point. New independent features should normally be implemented in their own file and loaded with one `require_once` statement. The plugin header currently declares version `5.4.0` and describes product positions alongside its other capabilities.
+The main file must remain a thin bootstrap/integration point. New independent features should normally be implemented in their own file and loaded with one `require_once` statement. The plugin header currently declares version `5.5.0` and describes product positions alongside its other capabilities.
 
 ## File map
 
@@ -63,6 +65,7 @@ Responsibilities:
 - Boots the settings class and the main REST class.
 - Loads `Primer_Positions` from the independent `primer-positions.php` feature module.
 - Loads `Primer_Nav_Items_Options` from `primer-nav-items-options.php` for custom-link image icons, per-item mega-menu flags, and REST data.
+- Loads `Primer_Woo_Sitemaps` from `primer-sitemaps.php` for public XML sitemap routes.
 
 Main REST namespace:
 
@@ -110,7 +113,7 @@ Responsibilities:
 
 - Defines JSON-based settings fields and groups.
 - Adds the plugin's top-level admin menu.
-- Adds Settings and API endpoints submenu pages.
+- Adds Settings, Sitemap, and API endpoints submenu pages.
 - Registers and sanitizes the `primer_better_woocommerce_endpoints_global_config` option.
 - Supports text, textarea, select, checkbox, color-picker, and media-picker fields.
 - Converts configured media IDs to `{ id, url }` objects in public configuration responses.
@@ -125,6 +128,7 @@ Admin menu identifiers:
 Top-level menu: primer-wc-api
 Settings page: primer-wc-settings
 API page: primer-wc-api-endpoints
+Sitemap page: primer-wc-sitemap
 ```
 
 The API endpoints page displays documented routes from the settings class's `API_ROUTES` constant. The current table includes:
@@ -148,6 +152,25 @@ GET /wp-json/primer-better-woocommerce/v1/usages
 ```
 
 The settings class boots with `admin_menu`, `admin_init`, and `admin_enqueue_scripts` hooks. Its `API_ROUTES` registry is documentation-only; it does not register REST routes itself. Product and configuration routes are registered in `Primer_Better_WooCommerce_Endpoints::register_routes()`; authentication routes are registered by `Primer_WC_Login`, and position routes by `Primer_Positions`.
+
+The Sitemap settings page configures the frontend base URL, URL formats for supported content types, and child sitemap enablement. These fields are stored in the existing `primer_better_woocommerce_endpoints_global_config` option.
+
+### `primer-sitemaps.php`
+
+Independent XML sitemap endpoint module.
+
+Main class: `Primer_Woo_Sitemaps`.
+
+- Handles requests to `/sitemap/base.xml` and the configured child sitemap paths during `template_redirect`; it does not add rewrite rules or require a permalink flush.
+- Emits a standard XML sitemap index containing enabled child sitemap URLs, plus XML `urlset` documents for each child route.
+- Provides child sitemaps for published products, posts, product categories, product brands (`product_brand`, when registered), Product Usage terms, and projects (using the first registered post type among `project` and `projects`).
+- Reads sitemap enablement, frontend base URL, and URL format values from `primer_better_woocommerce_endpoints_global_config`. The base index is always available; disabled or unknown child paths return an XML 404 response.
+- Uses WordPress permalinks when a URL format is blank. Custom formats support the documented content-type placeholders, including product attributes and post metadata.
+- Replaces the WordPress site URL with the configured frontend base URL for same-site default permalinks; sitemap endpoint locations themselves remain on the WordPress/API domain.
+- Paginates post queries in batches of 500 and emits post modification times as `lastmod`. Missing taxonomies or post types produce an empty valid sitemap rather than a fatal error.
+- XML-escapes generated values and normalizes percent-encoded placeholder values to avoid double-encoding non-ASCII slugs.
+
+The sitemap output is handled directly as XML and is separate from the plugin's REST API namespace.
 
 ### `primer-positions.php`
 
@@ -373,6 +396,7 @@ WordPress admin bar
 
 Primer Woo API
 ├── Settings
+├── Sitemap
 ├── API endpoints
 ├── Positions
 └── Cache settings
@@ -433,6 +457,7 @@ The plugin uses existing WordPress/WooCommerce storage APIs and does not create 
 | Product Usage terms | WordPress taxonomy `product_usage` and standard terms tables |
 | Product Gender terms | WordPress taxonomy `product_gender` and standard terms tables |
 | Product Usage/Gender thumbnails | Standard term meta key `thumbnail_id`, containing an attachment ID |
+| Sitemap configuration | Existing WordPress option `primer_better_woocommerce_endpoints_global_config`, containing frontend base URL, per-content URL formats, and child-sitemap enablement |
 | Cache settings | WordPress option `primer_cache_settings`, containing `next_revalidate_secret` and `next_revalidate_url` |
 | Cache action results | Short-lived WordPress transients containing response status, masked URL, response body, and clean-cache view state |
 
@@ -448,6 +473,7 @@ Important lifecycle points:
 - Position assignments are saved on `save_post_product` after nonce, autosave, revision, and capability validation.
 - REST routes are registered on `rest_api_init`.
 - Admin menus are registered on `admin_menu`.
+- XML sitemap requests are intercepted on `template_redirect` by `Primer_Woo_Sitemaps`; sitemap output does not use REST route registration or rewrite-rule flushing.
 - Settings are registered on `admin_init`.
 - The cache admin-bar item is registered on `admin_bar_menu`.
 - Protected cache actions use `admin_post_primer_revalidate_cache` and `admin_post_primer_clean_cache`.
@@ -456,7 +482,8 @@ Important lifecycle points:
 
 When adding functionality:
 
-1. Use a unique class or function prefix.
+1. Read `.architecture` before making changes and update it after every change so it describes the current codebase. Follow the detailed AI-agent workflow in `AGENTS.md`.
+2. Use a unique class or function prefix.
 2. Register hooks from the feature's own `boot()` method.
 3. Keep storage names, REST namespaces, menu slugs, and metadata keys feature-specific.
 4. Use WordPress APIs for terms, metadata, media, settings, and REST responses.
@@ -511,7 +538,7 @@ WooCommerce is required for the intended product and payment functionality. Some
 
 For a new feature:
 
-1. Inspect the existing files and identify whether the feature is independent or requires an integration point.
+1. Read `.architecture` and inspect the existing files to identify whether the feature is independent or requires an integration point.
 2. Prefer a new dedicated PHP file.
 3. Create one uniquely prefixed class with a `boot()` method.
 4. Register all hooks from that class.
@@ -519,6 +546,11 @@ For a new feature:
 6. Keep all feature logic in the dedicated file.
 7. Add only focused documentation/tests or the minimum required integration changes.
 8. Validate syntax, diagnostics, and the narrowest relevant runtime behavior.
+9. Update `.architecture` after the change to document the resulting architecture and behavior; do not leave the documentation stale.
+
+## AI-agent architecture maintenance
+
+`AGENTS.md` is the repository-level instruction file for AI coding agents. Agents must read `.architecture` before making any code, configuration, test, or documentation change, then update `.architecture` after the change to reflect the resulting implementation. When the change does not alter architecture, record the relevant current behavior or boundaries rather than leaving the required post-change update undone. Keep the document factual and aligned with the code.
 
 ## Known validation limitation
 
