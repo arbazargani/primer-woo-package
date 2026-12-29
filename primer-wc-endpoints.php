@@ -2,7 +2,7 @@
 /**
  * Plugin Name: Primer Woo Package
  * Description: WooCommerce REST API, customer authentication, product positions, taxonomies, cache tools and payment gateways.
- * Version: 5.5.0
+ * Version: 6.0.0
  * Author: Alireza Bazargani
  * Requires at least: 6.4
  * Requires PHP: 8.1
