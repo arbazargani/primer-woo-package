@@ -43,6 +43,13 @@ final class Primer_Better_WooCommerce_Endpoints_Settings
             'description' => 'Returns all Product Usage terms, descriptions, hierarchy and thumbnails.',
         ],
         [
+            'label' => 'Custom redirect lookup',
+            'method' => 'GET',
+            'path' => 'redirect',
+            'query_example' => ['url' => 'https://www.google.com'],
+            'description' => 'Checks whether a URL has a configured redirect and returns its destination and HTTP status code.',
+        ],
+        [
             'label' => 'Active positions',
             'method' => 'GET',
             'path' => 'positions',
@@ -937,6 +944,14 @@ JSON;
                         $example_path = str_replace(['{product_id}', '{position_id}'], ['1', 'pos-1'], $path);
                         $display_url = rest_url($namespace . '/' . $path);
                         $example_url = rest_url($namespace . '/' . $example_path);
+                        if (isset($route['query_example']) && is_array($route['query_example'])) {
+                            $display_query = [];
+                            foreach ($route['query_example'] as $query_key => $query_value) {
+                                $display_query[$query_key] = '{' . $query_key . '}';
+                            }
+                            $display_url = add_query_arg($display_query, $display_url);
+                            $example_url = add_query_arg($route['query_example'], $example_url);
+                        }
                         ?>
                         <tr>
                             <td>

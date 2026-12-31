@@ -44,6 +44,7 @@ require_once __DIR__ . '/primer-wc-helpers.php';
 require_once __DIR__ . '/primer-wc-login.php';
 require_once __DIR__ . '/primer-nav-items-options.php';
 require_once __DIR__ . '/primer-sitemaps.php';
+require_once __DIR__ . '/primer-custom-redirects.php';
 ```
 
 The main file must remain a thin bootstrap/integration point. New independent features should normally be implemented in their own file and loaded with one `require_once` statement. The plugin header currently declares version `5.5.0` and describes product positions alongside its other capabilities.
@@ -82,6 +83,7 @@ Routes currently available in the main REST namespace:
 | GET | `/global-config` | Returns public settings field definitions and saved public configuration. | Public (`__return_true`) |
 | GET | `/attributes` | Returns global WooCommerce attributes, their taxonomies, terms, and detected swatch data. | Public (`__return_true`) |
 | GET | `/usages` | Returns all Product Usage terms, including descriptions, hierarchy, usage counts, and thumbnail data. | Public (`__return_true`) |
+| GET | `/redirect?url={url}` | Checks whether the supplied URL has a configured custom redirect and returns its destination and HTTP status code when registered. | Public (`__return_true`) |
 | GET | `/positions` | Returns active product positions sorted by configured order. | Public (`__return_true`) |
 | GET | `/positions/{position}` | Returns position settings and assigned published products for an active position. | Public (`__return_true`) |
 | GET | `/products/{id}/attributes` | Returns a product's attributes, assigned Product Usage terms, and variable-product combinations. | Public (`__return_true`) |
@@ -151,6 +153,8 @@ The displayed paths are relative to the `primer-better-woocommerce/v1` namespace
 GET /wp-json/primer-better-woocommerce/v1/usages
 ```
 
+The custom redirect lookup row represents `GET /wp-json/primer-better-woocommerce/v1/redirect?url={url}` and is registered by `Primer_Custom_Redirects`. The API documentation page builds the query parameter with WordPress `add_query_arg()` so it also works when permalinks are disabled and REST requests use the `rest_route` query parameter.
+
 The settings class boots with `admin_menu`, `admin_init`, and `admin_enqueue_scripts` hooks. Its `API_ROUTES` registry is documentation-only; it does not register REST routes itself. Product and configuration routes are registered in `Primer_Better_WooCommerce_Endpoints::register_routes()`; authentication routes are registered by `Primer_WC_Login`, and position routes by `Primer_Positions`.
 
 The Sitemap settings page configures the frontend base URL, URL formats for supported content types, and child sitemap enablement. These fields are stored in the existing `primer_better_woocommerce_endpoints_global_config` option.
@@ -169,6 +173,19 @@ Main class: `Primer_Woo_Sitemaps`.
 - Replaces the WordPress site URL with the configured frontend base URL for same-site default permalinks; sitemap endpoint locations themselves remain on the WordPress/API domain.
 - Paginates post queries in batches of 500 and emits post modification times as `lastmod`. Missing taxonomies or post types produce an empty valid sitemap rather than a fatal error.
 - XML-escapes generated values and normalizes percent-encoded placeholder values to avoid double-encoding non-ASCII slugs.
+
+### `primer-custom-redirects.php`
+
+Independent custom redirect settings and lookup API feature.
+
+Main class: `Primer_Custom_Redirects`.
+
+- Adds a **Custom redirects** submenu under the Primer Woo API admin menu, restricted to users with `manage_options`.
+- Stores a list of source URL, redirect URL, and HTTP status-code rows in the WordPress option `primer_custom_redirects`.
+- Sanitizes both URLs to HTTP/HTTPS and allows an optional status code selected from 300 through 308, plus 404 and 410. The admin select labels each code with a short description, including the deprecated or reserved 305 and 306 codes. Incomplete rows, invalid URLs, and unsupported status codes are discarded.
+- Registers the public `GET /redirect` route in `primer-better-woocommerce/v1`. The required `url` query parameter is matched exactly against configured source URLs.
+- Returns `success: true`, `registered: true`, `status_code`, and `redirect_url` for a match. The status code is null when it was left blank. An unmatched URL returns `registered: false` with null status and destination. Invalid URLs return HTTP 400.
+- The endpoint reports redirect configuration only; it does not issue an HTTP redirect itself.
 
 The sitemap output is handled directly as XML and is separate from the plugin's REST API namespace.
 
@@ -398,6 +415,7 @@ Primer Woo API
 ├── Settings
 ├── Sitemap
 ├── API endpoints
+├── Custom redirects
 ├── Positions
 └── Cache settings
     ├── Revalidation settings
@@ -460,6 +478,7 @@ The plugin uses existing WordPress/WooCommerce storage APIs and does not create 
 | Sitemap configuration | Existing WordPress option `primer_better_woocommerce_endpoints_global_config`, containing frontend base URL, per-content URL formats, and child-sitemap enablement |
 | Cache settings | WordPress option `primer_cache_settings`, containing `next_revalidate_secret` and `next_revalidate_url` |
 | Cache action results | Short-lived WordPress transients containing response status, masked URL, response body, and clean-cache view state |
+| Custom redirect rules | WordPress option `primer_custom_redirects`, containing source URL, destination URL, and HTTP status code rows |
 
 ## Lifecycle and hook conventions
 

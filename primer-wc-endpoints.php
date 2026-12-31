@@ -22,6 +22,7 @@ require_once __DIR__ . '/primer-wc-helpers.php';
 require_once __DIR__ . '/primer-wc-login.php';
 require_once __DIR__ . '/primer-nav-items-options.php';
 require_once __DIR__ . '/primer-sitemaps.php';
+require_once __DIR__ . '/primer-custom-redirects.php';
 
 final class Primer_Better_WooCommerce_Endpoints
 {
